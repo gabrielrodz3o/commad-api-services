@@ -10,6 +10,9 @@ import { generateReportInsights } from '../context/report-insights.js'
 import { fetchReportForDomain, domainSupportsFetch } from '../context/report-registry.js'
 import { LLMError } from '../llm/provider.js'
 
+const specific:Record<string,string>={accounting:'accounting_statements',hr_analytics:'hr_analytics',vacations:'hr_settings',payroll_forecast:'payroll_forecast',payroll_anomalies:'payroll_anomalies'}
+export const insightScreen=(domain:string)=>Object.hasOwn(specific,domain)?specific[domain]!:'reports'
+
 const Body = z.object({
   ...locationFields,
   domain: z.string().min(1),
@@ -30,7 +33,11 @@ export function insightsRoutes(app: FastifyInstance) {
       if (!config) return { success: true, enabled: false, message: 'Comandi no está activado para esta empresa.' }
 
       const actorId=req.actor?.type==='user'?req.actor.userId:null
-      await assertBusinessAccess(actorId,businessUnitId,locationIds,parsed.data.domain==='accounting'?'accounting_statements':'reports','read',parsed.data.domain==='accounting')
+      const check=async()=>{
+        await assertBusinessAccess(actorId,businessUnitId,locationIds,'comandi')
+        await assertBusinessAccess(actorId,businessUnitId,locationIds,insightScreen(parsed.data.domain),'read',parsed.data.domain==='accounting')
+      }
+      await check()
 
       // report: fast-path (lo pasó la página) o lo trae Comandi del core (autónomo).
       let report = parsed.data.report
@@ -47,6 +54,7 @@ export function insightsRoutes(app: FastifyInstance) {
 
       const userId = req.actor?.type === 'user' ? req.actor.userId : null
       const insights = await generateReportInsights(config, parsed.data.domain, report, parsed.data.period, { businessUnitId, userId, endpoint: 'insights' })
+      await check()
       return { success: true, enabled: true, provider: config.provider, model: config.model, insights }
     } catch (e: any) {
       if (e instanceof TenantError) return reply.code(e.statusCode).send({ success: false, message: e.message })

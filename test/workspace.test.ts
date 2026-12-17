@@ -86,3 +86,10 @@ test('rechaza alcance incompleto, permisos desconocidos y esquemas sobredimensio
   ])assert.equal((await f.send(invalid)).statusCode,400)
   assert.equal(f.calls.length,0)
 })
+
+test('acepta la planificación con reportes y agenda de pagos',async t=>{
+  const f=await fixture();t.after(()=>f.app.close())
+  const response=await f.send({...body,schema_name:'comandi_plan',permission_screens:['reports','cxp']})
+  assert.equal(response.statusCode,200)
+  assert.deepEqual(f.checks,['comandi','reports','cxp','comandi','reports','cxp'])
+})

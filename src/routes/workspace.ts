@@ -5,7 +5,7 @@ import { assertBusinessAccess } from '../db/business-access.js'
 import { generateJSON } from '../llm/provider.js'
 
 // The core supplies validated data and schemas. This route performs no business writes.
-export const workspaceScreens = ['reports','crm','inventories','requisiciones','movement','adjustment','kardex','receipts','production','waste','requisitions','requisitions_received'] as const
+export const workspaceScreens = ['reports','cxp','crm','inventories','requisiciones','movement','adjustment','kardex','receipts','production','waste','requisitions','requisitions_received'] as const
 export const workspaceBody=z.object({
   business_unit_id:z.number().int().positive(),
   active_location_id:z.number().int().positive(),
